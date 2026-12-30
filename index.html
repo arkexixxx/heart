@@ -16,8 +16,27 @@ canvas{display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:8
  canvas{animation:breathe 3.8s ease-in-out infinite;will-change:transform}
  @keyframes breathe{0%,100%{transform:scale(.982)}50%{transform:scale(1.012)}}
 }
+
+canvas,.note{grid-area:1/1}
+.note{position:relative;pointer-events:none;color:#ffe4e8;font:italic clamp(18px,min(7.5vw,9vh),64px)/1.16 Georgia,"Times New Roman",serif;text-shadow:0 2px 22px #a82051;text-align:center}
+.line{display:block;white-space:nowrap}
+.line:nth-child(2){font-size:1.26em;color:#ffa5b7}
+.note i{display:inline-block;opacity:0}
+.hearts{font:normal .55em/1.5 system-ui;margin-top:.85em}
+.hearts i+i{margin-left:.36em}
+.done canvas{opacity:.16}
+.done i{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+ .done canvas{transition:opacity 1.8s .9s ease-in-out}
+ .done i{animation:appear 1.35s cubic-bezier(.2,.72,.24,1) var(--delay) both}
+ .done .hearts i{animation-name:bloom;animation-duration:1s}
+ @keyframes appear{from{opacity:0;transform:translateY(.5em)}to{opacity:1;transform:none}}
+ @keyframes bloom{0%{opacity:0;transform:scale(.3)}65%{opacity:1;transform:scale(1.17)}100%{opacity:1;transform:none}}
+}
 </style>
-<button aria-label="Я тебя люблю. Нажми, чтобы повторить анимацию"><canvas width="2160" height="1840"></canvas></button>
+<button aria-label="спасиба за все мая любовь❤️❤️❤️. Нажми, чтобы повторить анимацию"><canvas width="2160" height="1840"></canvas>
+<span class="note"><span class="line"><i>спасиба</i> <i>за</i> <i>все</i></span>
+<span class="line"><i>мая</i> <i>любовь</i></span><span class="line hearts"><i>❤️</i><i>❤️</i><i>❤️</i></span></span></button>
 <script>
 const canvas=document.querySelector('canvas'),g=canvas.getContext('2d')
 const words='Я тебя люблю|I love you|Je t’aime|Te amo|Ti amo|Ich liebe dich|愛してる|Ես քեզ սիրում եմ|Seni seviyorum|사랑해|Eu te amo|我爱你|Kocham cię|Te iubesc|Я тебе кохаю|Milujem ťa|Jag älskar dig|Mi amas vin|Volim te|Σ’ αγαπώ'.split('|')
@@ -49,6 +68,8 @@ for(let ring=0;ring<14;ring++){
   rows.get(row).push(p)
  }
 }
+const button=document.querySelector('button')
+button.querySelectorAll('i').forEach((el,i)=>el.style.setProperty('--delay',[1.65,2.1,2.36,3.05,3.52,4.55,4.85,5.15][i]+'s'))
 let frame,start,first
 function ease(t){return t*t*(3-2*t)}
 function draw(now){
@@ -70,8 +91,10 @@ function draw(now){
   }else first=i+1
  }
  if(first<items.length)frame=requestAnimationFrame(draw)
+ else button.classList.add('done')
 }
 function replay(){
+ button.classList.remove('done')
  cancelAnimationFrame(frame)
  g.clearRect(-540,-394,1080,920)
  first=0;start=undefined
