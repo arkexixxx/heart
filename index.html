@@ -1,62 +1,84 @@
 <!doctype html>
 <html lang="ru">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#050204">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090307">
 <title>Кое-что важное ♡</title>
 <style>
-body{margin:0;background:#050204;overflow:hidden}
-button{display:block;width:100%;height:100vh;height:100dvh;background:radial-gradient(ellipse at center,#1c040c,transparent 65%);border:none;padding:0;cursor:pointer;touch-action:manipulation}
-canvas{display:block}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090307}
+button{position:fixed;inset:0;width:100%;height:100%;height:100dvh;
+ display:grid;place-items:center;grid-template:100% / 100%;appearance:none;
+ padding:max(5vh,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right)) max(5vh,env(safe-area-inset-bottom)) max(6vw,env(safe-area-inset-left));
+ border:0;background:radial-gradient(ellipse closest-side,#260611,transparent);cursor:pointer;-webkit-tap-highlight-color:transparent}
+canvas{display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:820px;max-height:700px;object-fit:contain;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ canvas{animation:breathe 3.8s ease-in-out infinite;will-change:transform}
+ @keyframes breathe{0%,100%{transform:scale(.982)}50%{transform:scale(1.012)}}
+}
 </style>
-<button aria-label="Я тебя люблю. Нажми, чтобы повторить анимацию"><canvas></canvas></button>
+<button aria-label="Я тебя люблю. Нажми, чтобы повторить анимацию"><canvas width="2160" height="1840"></canvas></button>
 <script>
 const canvas=document.querySelector('canvas'),g=canvas.getContext('2d')
 const words='Я тебя люблю|I love you|Je t’aime|Te amo|Ti amo|Ich liebe dich|愛してる|Ես քեզ սիրում եմ|Seni seviyorum|사랑해|Eu te amo|我爱你|Kocham cię|Te iubesc|Я тебе кохаю|Milujem ťa|Jag älskar dig|Mi amas vin|Volim te|Σ’ αγαπώ'.split('|')
-const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-let start=performance.now(),frame
+const motion=matchMedia('(prefers-reduced-motion: reduce)')
+const palette=['#bd3459','#d14a69','#b42d51','#c23a5c','#d85c78','#ac294b']
+const font='500 17px ui-rounded, "Avenir Next", "Trebuchet MS", system-ui, sans-serif'
+g.setTransform(2,0,0,2,1080,788)
+g.font=font
+g.textAlign='center'
+g.textBaseline='middle'
+const widths=words.map(word=>g.measureText(word).width)
 const items=[]
-g.font='600 13px Arial,sans-serif'
-// Fill nested heart contours, keeping each phrase horizontal.
-for(let ring=0;ring<15;ring++){
- let s=1-ring*.066
- for(let k=0;k<2000;k++){
-  let t=k*Math.PI/1000,x=455*s*Math.sin(t)**3,
-  y=27*s*(2-13*Math.cos(t)+5*Math.cos(2*t)+2*Math.cos(3*t)+Math.cos(4*t))
-  let i=items.length,word=words[(i*7+ring*3)%words.length],w=g.measureText(word).width
-  if(items.some(p=>Math.abs(p.y-y)<20&&Math.abs(p.x-x)<(p.w+w)/2+10))continue
-  items.push({x,y,w,word,at:10500*(1-Math.pow(1-ring/15,1.65))+t*1100/Math.PI/2})
+// Trace each contour inward. Check only nearby rows for overlapping phrases.
+const rows=new Map()
+for(let ring=0;ring<14;ring++){
+ const s=1-ring/14
+ for(let k=0;k<960;k++){
+  const t=k*Math.PI/480,x=449*s*Math.sin(t)**3,
+   y=27*s*(2-13*Math.cos(t)+5*Math.cos(2*t)+2*Math.cos(3*t)+Math.cos(4*t))
+  const i=items.length,j=i*7%words.length,w=widths[j],row=Math.floor(y/25)
+  let occupied=false
+  for(let n=row-1;n<=row+1;n++){
+   if(rows.get(n)?.some(p=>Math.abs(p.y-y)<25&&Math.abs(p.x-x)<(p.w+w)/2+9)){occupied=true;break}
+  }
+  if(occupied||Math.abs(x)+w/2>517)continue
+  const p={x,y,w,word:words[j],color:palette[(i*5+ring)%palette.length]}
+  items.push(p)
+  if(!rows.has(row))rows.set(row,[])
+  rows.get(row).push(p)
  }
 }
+let frame,start,first
+function ease(t){return t*t*(3-2*t)}
 function draw(now){
- let elapsed=reduced?16000:now-start
- g.clearRect(0,0,canvas.width,canvas.height)
- g.save()
- g.translate(canvas.width/2,canvas.height/2)
- let beat=reduced?0:Math.pow(Math.max(0,Math.sin(elapsed*.004)),6)
- let scale=Math.min(canvas.width/1090,canvas.height/970,devicePixelRatio*.76)*(1+.018*beat)
- g.scale(scale,scale)
- g.font='600 13px Arial,sans-serif'
- g.textAlign='center';g.textBaseline='middle'
- for(let [i,p] of items.entries()){
-  let age=elapsed-p.at
-  if(age<0)continue
-  let glow=Math.max(0,1-age/650,reduced?0:Math.sin(i*37+elapsed*.002)**24*.65)
-  g.fillStyle='rgb(255,'+(48+207*glow)+','+(84+171*glow)+')'
-  g.globalAlpha=Math.min(1,age/120)*(.79+.21*glow)
-  g.fillText(p.word,p.x,p.y+9*Math.max(0,1-age/280))
+ if(start===undefined)start=now
+ const time=motion.matches?Infinity:now-start
+ // Keep finished words on the canvas. Only redraw the fading edge.
+ for(let i=first;i<items.length;i++){
+  const p=items[i],age=time-18500*i/items.length
+  if(age<0)break
+  const a=Math.min(1,age/1050)
+  g.clearRect(p.x-p.w/2-4,p.y-12,p.w+8,24)
+  g.globalAlpha=ease(Math.min(1,a*1.65))
+  g.fillStyle=p.color
+  g.fillText(p.word,p.x,p.y)
+  if(a<1){
+   g.fillStyle='#ffbcc9'
+   g.globalAlpha=.72*Math.sin(Math.PI*a)**2
+   g.fillText(p.word,p.x,p.y)
+  }else first=i+1
  }
- g.restore()
- if(!reduced)frame=requestAnimationFrame(draw)
+ if(first<items.length)frame=requestAnimationFrame(draw)
 }
-function resize(){
+function replay(){
  cancelAnimationFrame(frame)
- canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio
- canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px'
- draw(performance.now())
+ g.clearRect(-540,-394,1080,920)
+ first=0;start=undefined
+ frame=requestAnimationFrame(draw)
 }
-onresize=resize
-document.querySelector('button').onclick=()=>{start=performance.now();resize()}
-resize()
+motion.onchange=replay
+document.querySelector('button').onclick=replay
+replay()
 </script>
 </html>
